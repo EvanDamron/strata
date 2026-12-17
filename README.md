@@ -10,7 +10,7 @@ outputs on the released weights (see [Exactness](#exactness)).
 | CT-MAE | `CTMAE` | CT masked autoencoder (Primus-M, 8³ patches): dense tokens, token-mean global vector |
 | Strata-CT | `StrataCT` | CT vision-language model (LeVLJEPA, in-encoder CLS), aligned to KOS-V5 text |
 | Strata-CT-InfoNCE | `StrataCT` | same architecture trained with InfoNCE |
-| MR-MAE | `MRMAE` | brain MR masked autoencoder (16³ patches, millimeter rotary positions) |
+| MR-MAE | `MRMAE` | brain and spine MRI masked autoencoder (16 × 16 × p_z patches, millimeter rotary positions) |
 | Strata-MR-Mean | `StrataMR` | MR vision-language model; study vector = mean over the study's series |
 
 ## Install
@@ -36,7 +36,7 @@ where `orientation` names the anatomical direction each array axis increases tow
 ```python
 import strata
 
-model = strata.StrataCT.from_pretrained("Kentucky-Open-Science/Strata-CT", device="cuda")
+model = strata.StrataCT.from_pretrained("evn13/Strata-CT", device="cuda")
 vol = strata.load_nifti("chest_ct.nii.gz")
 
 img = model.encode_image(vol)                        # [1, 768], joint space, L2-normalized
@@ -55,7 +55,7 @@ tokens = model.encode_tokens(vol)                    # whole-body dense tokens (
 ### CT MAE
 
 ```python
-model = strata.CTMAE.from_pretrained("Kentucky-Open-Science/CT-MAE", device="cuda")
+model = strata.CTMAE.from_pretrained("evn13/CT-MAE", device="cuda")
 grid = model.encode_tokens("chest_ct.nii.gz")        # TokenGrid: tokens [gx, gy, gz, 864]
 body_tokens = grid.kept()                            # [n, 864], tokens at least 1/4 inside the body
 feature = model.encode_image("chest_ct.nii.gz")      # [864], mean of those tokens
@@ -64,7 +64,7 @@ feature = model.encode_image("chest_ct.nii.gz")      # [864], mean of those toke
 ### MR vision-language (Strata-MR-Mean)
 
 ```python
-model = strata.StrataMR.from_pretrained("Kentucky-Open-Science/Strata-MR-Mean", device="cuda")
+model = strata.StrataMR.from_pretrained("evn13/Strata-MR-Mean", device="cuda")
 study = ["t1w.nii.gz", "t2w.nii.gz", "flair.nii.gz"]  # one study: any number of series
 
 img = model.encode_study(study)                      # [1, 768] joint space
@@ -78,7 +78,7 @@ tokens = model.encode_tokens(study[0])               # one series' dense tokens
 ### MR MAE
 
 ```python
-model = strata.MRMAE.from_pretrained("Kentucky-Open-Science/MR-MAE", device="cuda")
+model = strata.MRMAE.from_pretrained("evn13/MR-MAE", device="cuda")
 grid = model.encode_tokens("flair.nii.gz")           # tokens [gx, gy, gz, 864], full extent
 feature = model.encode_study(["t1w.nii.gz", "flair.nii.gz"])   # [864] mean over series of token means
 ```
