@@ -134,11 +134,15 @@ volume from the raw voxels with the metadata's `RescaleSlope`/`RescaleIntercept`
 ## Exactness
 
 `tests/forward_match/run.py` compares every output against the thesis evaluation code on the
-same weights (random inputs, a CT-RATE validation volume, an MR-RATE test study, sentences):
-image-side outputs are bit-identical, text and joint-space outputs agree to float rounding
-(cosine > 0.9999). Precision: the thesis ran the CT models in float32 and the MR models in
+same weights (random inputs, a synthetic body spanning several tiles, a CT-RATE validation
+volume, an MR-RATE test study, sentences): tokens, token geometry and per-volume vectors are
+bit-identical; token means, text embeddings and joint-space similarities agree to float
+rounding (max |diff| below 1e-5, cosine 1.0000000). Precision: the thesis ran the CT models in float32 and the MR models in
 float16 on GPU; `from_pretrained(..., dtype=torch.float16)` reproduces the latter exactly
-(the default is float32). The text tower runs in bfloat16 as in training.
+(the default is float32). The text tower runs in bfloat16 as in training and the thesis CT
+evaluation; the thesis MR evaluation ran it in float32, which `model.load_text_encoder(dtype=
+torch.float32)` (about 15 GB) reproduces exactly (bfloat16 text embeddings differ from it by a
+cosine of at least 0.9999).
 
 ## License
 

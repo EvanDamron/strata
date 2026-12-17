@@ -267,11 +267,19 @@ def run_mr(name: str, hf: Path, samples: Path, device: str, dtype: torch.dtype):
 
         js = MRJointSpace(mm._ckpt_arg(mm.MR_ARMS[arm]), device)
         ref_img, ref_txt = js.image(ref_study[None])[0], js.text(MR_TEXT)
-        img, txt = model.encode_study(vols)[0], model.encode_text(MR_TEXT)
+        img = model.encode_study(vols)[0]
         compare(name, f"{MR_STUDY} {tag}", "study joint (i2t)", ref_img, img)
-        compare(name, "text", "text joint (i2t)", ref_txt, txt)
-        compare(name, f"{MR_STUDY} {tag}", "similarity study x text", ref_txt @ ref_img, (txt @ img).cpu())
         del js
+        free()
+        # MRJointSpace runs the KOS base in float32 (`.float()`); the package default is bfloat16
+        for tdt in (torch.float32, torch.bfloat16):
+            model.load_text_encoder(dtype=tdt)
+            txt, tt = model.encode_text(MR_TEXT), "fp32" if tdt == torch.float32 else "bf16"
+            compare(name, f"text {tt}", "text joint (i2t)", ref_txt, txt)
+            compare(name, f"{MR_STUDY} {tag}", f"similarity study x text {tt}", ref_txt @ ref_img,
+                    (txt @ img).cpu())
+            model.__dict__["text_encoder"] = None
+            free()
     del enc, model
     free()
 

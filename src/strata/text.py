@@ -2,8 +2,9 @@
 
 As KOS-V5-Retriever is used: the causal mask is replaced by a padding-only (bidirectional)
 mask, and the sentence embedding is the attention-masked mean of the last hidden states,
-L2-normalized ([n, 2560]). The 3.7B base runs in bfloat16 and is downloaded from Hugging
-Face at a pinned revision; the LoRA adapter (and tokenizer) ship with each Strata model in
+L2-normalized ([n, 2560]). The 3.7B base runs in bfloat16 by default (as in training and the
+CT evaluation; the thesis MR evaluation ran it in float32) and is downloaded from Hugging Face
+at a pinned revision; the LoRA adapter (and tokenizer) ship with each Strata model in
 its ``text_adapter/`` folder. Tokenization: right padding to the longest sentence of each
 batch, truncation at 512 tokens.
 """
@@ -25,12 +26,13 @@ class KOSTextEncoder(nn.Module):
     """``list[str] -> [n, 2560]`` L2-normalized sentence embeddings."""
 
     def __init__(self, adapter_dir: str, base: str = KOS_BASE, revision: str | None = KOS_BASE_REVISION,
-                 cache_dir: str | None = None, token: str | bool | None = None):
+                 cache_dir: str | None = None, token: str | bool | None = None,
+                 dtype: torch.dtype = torch.bfloat16):
         super().__init__()
         from peft import PeftModel
         from transformers import AutoModel, AutoTokenizer
 
-        model = AutoModel.from_pretrained(base, revision=revision, dtype=torch.bfloat16,
+        model = AutoModel.from_pretrained(base, revision=revision, dtype=dtype,
                                           cache_dir=cache_dir, token=token)
         self.backbone = PeftModel.from_pretrained(model, adapter_dir).eval().requires_grad_(False)
         self.tokenizer = AutoTokenizer.from_pretrained(adapter_dir)

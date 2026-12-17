@@ -185,8 +185,11 @@ class _VisionLanguage:
     def _project_cls(self, cls: torch.Tensor) -> torch.Tensor:
         return F.linear(cls, self.projector.weight, self.projector.bias)
 
-    def load_text_encoder(self, device=None, adapter_dir: str | None = None):
-        """Load the text tower (about 7.5 GB in bfloat16) on ``device`` (default: the model's)."""
+    def load_text_encoder(self, device=None, adapter_dir: str | None = None,
+                          dtype: torch.dtype = torch.bfloat16):
+        """Load the text tower on ``device`` (default: the model's). ``dtype`` of the base: bfloat16
+        (about 7.5 GB; training and the thesis CT evaluation) or float32 (about 15 GB; the thesis
+        MR evaluation)."""
         from .text import KOSTextEncoder
 
         src, revision, cache_dir, token = self._source
@@ -196,7 +199,7 @@ class _VisionLanguage:
             adapter_dir = _fetch_dir(src, TEXT_ADAPTER_DIR, revision, cache_dir, token)
         tcfg = self.config["text"]
         enc = KOSTextEncoder(adapter_dir, base=tcfg["base_model"], revision=tcfg["base_revision"],
-                             cache_dir=cache_dir, token=token)
+                             cache_dir=cache_dir, token=token, dtype=dtype)
         # kept outside the module tree, so .to()/.half() on the model leave it alone
         self.__dict__["text_encoder"] = enc.to(device if device is not None else self.device)
         return self.text_encoder
