@@ -5,6 +5,8 @@ thesis *Non-Contrastive Vision-Language Pretraining for Volumetric Medical Imagi
 Damron, University of Kentucky, 2026). The package reproduces the thesis evaluation code's
 outputs on the released weights (see [Exactness](#exactness)).
 
+Weights: [Strata collection on Hugging Face](https://huggingface.co/collections/evn13/strata-3d-vision-language-encoders-for-ct-and-mri-6b2436b7d93cd39cb4019988). Thesis: [doi:10.13023/etd.2026.548](https://doi.org/10.13023/etd.2026.548).
+
 | Model | Kind | What it gives |
 |---|---|---|
 | CT-MAE | `CTMAE` | CT masked autoencoder (Primus-M, 8³ patches): dense tokens, token-mean global vector |
